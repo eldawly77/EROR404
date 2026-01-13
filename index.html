@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLAN B - Exam</title>
+
+<style>
+body{
+  margin:0;
+  font-family: 'Arial', Tahoma, sans-serif;
+  background:#121212;
+  color:#fff;
+  direction: rtl;
+}
+header{
+  background:#1c1c1c;
+  padding:15px 20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
+.logo{
+  color:#1e90ff;
+  font-size:24px;
+  font-weight:bold;
+}
+button{
+  background:#1e90ff;
+  color:#fff;
+  border:none;
+  padding:12px 20px;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:bold;
+  transition: all 0.2s;
+}
+button:hover{
+  opacity:.9;
+  transform: scale(1.03);
+}
+.container{
+  max-width:900px;
+  margin:auto;
+  padding:20px;
+}
+.card{
+  background:#1f1f1f;
+  padding:20px;
+  border-radius:12px;
+  margin-bottom:20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+input{
+  width:100%;
+  padding:12px;
+  margin:10px 0;
+  border-radius:8px;
+  border:none;
+  font-size:16px;
+}
+.question{
+  margin-bottom:20px;
+  border:1px solid #333;
+  padding:15px;
+  border-radius:10px;
+}
+.question b{
+  font-size:17px;
+}
+.timer{
+  color:#1e90ff;
+  font-weight:bold;
+  font-size:18px;
+}
+.admin-panel{
+  display:none;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:16px;
+}
+td,th{
+  border:1px solid #333;
+  padding:10px;
+  text-align:center;
+}
+th{
+  background:#1e90ff;
+  color:#fff;
+}
+
+/* ===== MOBILE ===== */
+@media (max-width: 600px){
+  header{
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .logo{
+    margin-bottom:10px;
+    font-size:20px;
+  }
+  button{
+    width:100%;
+    margin-bottom:10px;
+  }
+  .card{
+    padding:15px;
+    margin-bottom:15px;
+  }
+  input{
+    font-size:15px;
+    padding:10px;
+  }
+  .question{
+    padding:12px;
+  }
+  table, td, th{
+    font-size:14px;
+  }
+}
+</style>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCRm_-gmQG45CxlXVIKou1T1YEOD-aJf4Q",
+  authDomain: "plan-b-f17cc.firebaseapp.com",
+  databaseURL: "https://plan-b-f17cc-default-rtdb.firebaseio.com",
+  projectId: "plan-b-f17cc",
+  storageBucket: "plan-b-f17cc.firebasestorage.app",
+  messagingSenderId: "1016357589550",
+  appId: "1:1016357589550:web:d5cd722ad161b7df9f45bf"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+</script>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">PLAN B</div>
+  <div class="timer" id="timer">20:00</div>
+  <button onclick="openAdmin()">Admin</button>
+</header>
+
+<div class="container">
+
+<!-- STUDENT LOGIN -->
+<div id="login" class="card">
+  <h3>ابدأ الامتحان</h3>
+  <input id="studentName" placeholder="الاسم الثلاثي">
+  <button onclick="startExam()">دخول الامتحان</button>
+</div>
+
+<!-- EXAM -->
+<div id="exam" style="display:none"></div>
+
+<!-- ADMIN -->
+<div id="admin" class="card admin-panel">
+  <h3>Admin Login</h3>
+  <input id="adminUser" placeholder="Username">
+  <input id="adminPass" type="password" placeholder="Password">
+  <button onclick="adminLogin()">دخول</button>
+  <button onclick="loadResults()">عرض النتائج</button>
+  <div id="adminResults"></div>
+</div>
+
+</div>
+
+<script>
+// ================= QUESTIONS =================
+const questions = [
+  {q:"من أهم عوامل قيام الحضارة المصرية القديمة:", a:["المناخ","نهر النيل","الجبال","البحار"], c:1},
+  {q:"كيمت تعني:", a:["الأرض الحمراء","الأرض السوداء","أرض الشمس","الذهب"], c:1},
+  {q:"من مصادر التاريخ:", a:["أساطير","نقوش وبرديات","خيال","روايات"], c:1},
+  {q:"حضارة بني نقادة اشتهرت بـ:", a:["الأهرامات","الزراعة","الفخار","الكتابة"], c:2},
+  {q:"الملك زوسر من الأسرة:", a:["الأولى","الثانية","الثالثة","الرابعة"], c:2},
+
+  {q:"نهر النيل هو العامل الأساسي لقيام الحضارة", a:["صح","خطأ"], c:0},
+  {q:"ديشرت تعني الأرض السوداء", a:["صح","خطأ"], c:1},
+  {q:"زوسر بنى الهرم المدرج", a:["صح","خطأ"], c:0},
+  {q:"الأقصر كانت تسمى طيبة", a:["صح","خطأ"], c:0},
+  {q:"تحتمس الثالث نابليون مصر", a:["صح","خطأ"], c:0},
+];
+
+// ================= STATE =================
+let answers = {};
+let time = 20 * 60;
+let timerInt;
+let student = "";
+
+// ================= EXAM =================
+function startExam(){
+  student = studentName.value.trim();
+  if(!student){alert("اكتب الاسم");return;}
+  login.style.display="none";
+  exam.style.display="block";
+  renderExam();
+  startTimer();
+}
+
+function renderExam(){
+  let html="";
+  questions.forEach((q,i)=>{
+    html+=`<div class="question"><b>${i+1}) ${q.q}</b><br>`;
+    q.a.forEach((opt,j)=>{
+      html+=`<label><input type="radio" name="q${i}" onclick="answers[${i}]=${j}"> ${opt}</label><br>`;
+    });
+    html+="</div>";
+  });
+  html+=`<button onclick="submitExam()">تسليم</button>`;
+  exam.innerHTML=html;
+}
+
+function startTimer(){
+  timerInt=setInterval(()=>{
+    time--;
+    let m=Math.floor(time/60), s=time%60;
+    timer.innerText=`${m<10?'0':''}${m}:${s<10?'0':''}${s}`;
+    if(time<=0){submitExam();}
+  },1000);
+}
+
+function submitExam(){
+  clearInterval(timerInt);
+  let score = 0;
+  questions.forEach((q,i)=>{
+    if(answers[i] === q.c) score++;
+  });
+
+  // حفظ النتائج في Firebase
+  db.ref("results/"+Date.now()).set({
+    name: student,
+    score: score,
+    answers: answers,
+    time: new Date().toLocaleString()
+  });
+
+  // عرض النتيجة للطالب فورًا
+  exam.innerHTML = `<div class="card">
+    <h3>شكراً لك ${student}</h3>
+    <p>لقد حصلت على: <b>${score} / ${questions.length}</b></p>
+    <button onclick="location.reload()">العودة للرئيسية</button>
+  </div>`;
+}
+
+// ================= ADMIN =================
+function openAdmin(){
+  admin.style.display="block";
+}
+
+function adminLogin(){
+  if(adminUser.value==="PLAN_B" && adminPass.value==="8891"){
+    alert("تم تسجيل الدخول كمسؤول");
+    loadResults(); // تحميل النتائج فور تسجيل الدخول
+  } else {
+    alert("خطأ في اسم المستخدم أو كلمة المرور");
+  }
+}
+
+function loadResults(){
+  db.ref("results").once("value",snap=>{
+    if(!snap.exists()){adminResults.innerHTML="<p>لا توجد نتائج بعد</p>"; return;}
+    let html="<table><tr><th>الاسم</th><th>الدرجة</th><th>الوقت</th></tr>";
+    snap.forEach(s=>{
+      let d = s.val();
+      html+=`<tr><td>${d.name}</td><td>${d.score}</td><td>${d.time}</td></tr>`;
+    });
+    html+="</table>";
+    adminResults.innerHTML=html;
+  });
+}
+</script>
+
+</body>
+</html>
